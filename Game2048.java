@@ -1,17 +1,24 @@
 import java.util.ArrayList;
+import java.util.NoSuchElementException;
+import java.util.Scanner;
 
 public class Game2048 {
 
     private int[][] grid = null;
     private int moves = 0;
 
+    public static void main(String[] args) {
+        Game2048 game = new Game2048();
+        game.startGame();
+    }
+    
     public void startGame() {
         grid = new int[4][4];
         moves = 0;
-        IO.println("Welcome to 2048!\n");
+        System.out.println("Welcome to 2048!\n");
         addTiles(2);
         showBoard();
-        IO.println("Slide Tiles With WASD\nQuit: Q  Show Board: P");
+        System.out.println("Slide Tiles With WASD\nQuit: Q  Show Board: P");
         while (true) {
             moves++;
             if (playerMove() == 0) {
@@ -34,7 +41,7 @@ public class Game2048 {
         for (int i = 0; i < grid.length; i++) {
             for (int j = 0; j < grid[0].length; j++) {
                 if (grid[i][j] == 0) {
-                    openSpotIndices.add(new Integer(i * 4 + j));
+                    openSpotIndices.add(i * 4 + j);
                 }
             }
         }
@@ -56,24 +63,32 @@ public class Game2048 {
     public void showBoard() {
         for (int[] i : grid) {
             for (int j : i) {
-                IO.print(j + " ");
+                System.out.print(j + " ");
             }
-            IO.println();
+            System.out.println();
         }
-        IO.println();
+        System.out.println();
     }
 
     public int playerMove() {
         boolean properMove = false;
         while (!properMove) {
-            String response = IO.readln("Your Move: ").toLowerCase();
+            Scanner scanner = new Scanner(System.in);
+            String response;
+            System.out.print("Your Move: ");
+            try {
+                response = scanner.next();
+            } catch (NoSuchElementException e) {
+                response = "q";
+            }
+            response = response.toLowerCase();
             switch (response) {
                 case "p" -> {
-                    IO.println();
+                    System.out.println();
                     showBoard();
                 }
                 case "q" -> {
-                    IO.println("Goodbye!");
+                    System.out.println("Goodbye!");
                     return 0;
                 }
                 case "w" -> {
@@ -92,7 +107,7 @@ public class Game2048 {
                     slideTilesHorizontally(1);
                     properMove = true;
                 }
-                default -> IO.println("Invalid Input");
+                default -> System.out.println("Invalid Input");
             }
         }
         return 1;
@@ -102,7 +117,7 @@ public class Game2048 {
         int start;
         int end;
         if (dir == 1) {
-            start = grid[0].length - 2;
+            start = grid[0].length - 2; // Start sliding one row/col from edge
             end = -1;
         } else {
             start = 1;
@@ -113,6 +128,11 @@ public class Game2048 {
                 int slideIndex = j + dir;
                 while (slidesToIndex(i, slideIndex)) {
                     slideIndex += dir;
+                }
+                if (combinesWith(i, slideIndex, grid[i][j])) {
+                    grid[i][slideIndex] = grid[i][j] * 2;
+                    grid[i][j] = 0;
+                    continue;
                 }
                 if (slideIndex != j + dir) {
                     grid[i][slideIndex - dir] = grid[i][j];
@@ -138,6 +158,11 @@ public class Game2048 {
                 while (slidesToIndex(slideIndex, i)) {
                     slideIndex += dir;
                 }
+                if (combinesWith(slideIndex, i, grid[j][i])) {
+                    grid[slideIndex][i] = grid[j][i] * 2;
+                    grid[j][i] = 0;
+                    continue;
+                }
                 if (slideIndex != j + dir) {
                     grid[slideIndex - dir][i] = grid[j][i];
                     grid[j][i] = 0;
@@ -156,4 +181,13 @@ public class Game2048 {
         return grid[row][col] == 0;
     }
 
+    private boolean combinesWith(int row, int col, int tile) {
+        if (row < 0 || row >= grid.length) {
+            return false;
+        }
+        if (col < 0 || col >= grid[0].length) {
+            return false;
+        }
+        return grid[row][col] == tile;
+    }
 }
