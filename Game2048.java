@@ -5,45 +5,33 @@ import java.util.Scanner;
 public class Game2048 {
 
     private int[][] grid = null;
+    boolean[] combinedIndices;
     private int moves = 0;
+    int score;
+
     int rows = 4;
     int cols = 4;
-    int score;
-    boolean[] combinedIndices;
+    String slideableObstacle = "Disabled";
+    String nonSlideableObstacle = "Disabled";
 
     public static void main(String[] args) {
-        System.out.println("Welcome to 2048!");
+        System.out.println("Welcome to 2048!\n");
         Game2048 game = new Game2048();
-        game.startGame();
-        Scanner scanner = new Scanner(System.in);
-        String response = "";
-        while (true) {
-            System.out.println("\nWould you like to play again? (y/n)");
-            while (true) {
-                try {
-                    response = scanner.next().toLowerCase();
-                    if (response.equals("n") || response.equals("y")) {
-                        break;
-                    } else {
-                        System.out.println("Invalid Input");
-                    }
-                } catch (NoSuchElementException e) {
-                    System.out.println("Invalid Input");
-                }
-            }
-            if (response.equals("y")) {
-                game.startGame();
-            } else { break; }
-        }
-        System.out.print("\nGoodbye!");
+        while (game.menu()) { }
     }
 
     private void startGame() {
         score = 0;
-        grid = new int[4][4];
+        grid = new int[rows][cols];
         moves = 0;
         System.out.println("\nNew Game!");
-        addTiles(2);
+        addTiles(2, 0);
+        if (slideableObstacle.equals("Enabled")) {
+            addTiles(1, 1);
+        }
+        if (nonSlideableObstacle.equals("Enabled")) {
+            addTiles(1, 3);
+        }
         showBoard();
         System.out.println("Slide Tiles With WASD\nQuit: Q  Show Board: P");
         while (true) {
@@ -56,7 +44,13 @@ public class Game2048 {
         }
     }
 
-    private void addTiles(int amount) {
+    /**
+     * The type variable here determines what type of number is being added if special rules are present.
+     * 0 for a normal number
+     * 1 for an incombinable tile that slides
+     * 3 for an incombinable tile that doesn't slide
+     */
+    private void addTiles(int amount, int type) {
 
         ArrayList<Integer> openSpotIndices = new ArrayList<>();
 
@@ -66,7 +60,7 @@ public class Game2048 {
         for (int i = 0; i < grid.length; i++) {
             for (int j = 0; j < grid[0].length; j++) {
                 if (grid[i][j] == 0) {
-                    openSpotIndices.add(i * 4 + j);
+                    openSpotIndices.add(i * rows + j);
                 }
             }
         }
@@ -76,14 +70,17 @@ public class Game2048 {
             int openIndex = openSpotIndices.get(randomIndex);
             int numberToAdd = 2;
             if (Math.random() > 0.8) numberToAdd = 4; //The real 2048 has a 20% chance to add a 4 tile, and 80% to add a 2 tile
-            grid[openIndex / 4][openIndex % 4] = numberToAdd;
+            if (type != 0) {
+                numberToAdd = type;
+            }
+            grid[openIndex / rows][openIndex % rows] = numberToAdd;
             openSpotIndices.remove(randomIndex);
             amount--;
         }
     }
 
     private void addTiles() {
-        addTiles(1);
+        addTiles(1, 0);
     }
 
     private void showBoard() {
@@ -100,7 +97,7 @@ public class Game2048 {
         }
         for (int i = 0; i < grid.length; i++) {
             for (int j = 0; j < grid[0].length; j++) {
-                System.out.print(grid[i][j] + spaces(highestLengthPerCol[j] - intLength(grid[i][j])));
+                System.out.print(( (grid[i][j] == 3) ? "X" : grid[i][j]) + spaces(highestLengthPerCol[j] - intLength(grid[i][j])));
             }
             System.out.println();
         }
@@ -121,7 +118,10 @@ public class Game2048 {
 
     private int playerMove() {
         if (gameOver()) {
-            System.out.println(String.format("Game Over!\n\nMoves: %d\nScore: %d", moves, score));
+            System.out.println(String.format("Game Over!\nMoves: %d\nScore: %d\n", moves, score));
+            try {
+                Thread.sleep(2000);
+            } catch (InterruptedException e) { }
             return 0;
         }
         boolean properMove = false;
@@ -159,7 +159,7 @@ public class Game2048 {
                     slideTilesHorizontally(1);
                     properMove = true;
                 }
-                default -> System.out.println("Invalid Input");
+                default -> System.out.print("Invalid Input: ");
             }
         }
         return 1;
@@ -187,6 +187,9 @@ public class Game2048 {
              */
             combinedIndices = new boolean[cols];
             for (int j = start; j != end; j -= dir) {
+                if (grid[i][j] == 3) {
+                    continue;
+                }
                 int slideIndex = j + dir;
                 while (slidesToIndex(i, slideIndex)) {
                     slideIndex += dir;
@@ -219,6 +222,9 @@ public class Game2048 {
         for (int i = 0; i < grid[0].length; i++) {
             combinedIndices = new boolean[rows];
             for (int j = start; j != end; j -= dir) {
+                if (grid[j][i] == 3) {
+                    continue;
+                }
                 int slideIndex = j + dir;
                 while (slidesToIndex(slideIndex, i)) {
                     slideIndex += dir;
@@ -259,6 +265,10 @@ public class Game2048 {
     }
 
     private boolean gameOver() {
+        // First check if the first cell is zero, since the loop below doesn't do that
+        if (grid[0][0] == 0) {
+            return false;
+        }
         for (int i = 0; i < grid.length; i++) {
             for (int j = 0; j < grid[0].length; j++) {
                 // Only check tiles to the right/below since the ones to the left/above them will have already checked them
@@ -275,5 +285,116 @@ public class Game2048 {
             return false;
         }
         return grid[row][col] == 0 || grid[row][col] == value;
+    }
+
+    private boolean menu() {
+        Scanner scanner = new Scanner(System.in);
+        System.out.print("- Java 2048 -" +
+                "\n\n1) New Game" +
+                "\n2) Enable Custom Settings" +
+                "\n3) Quit" +
+                "\n\nWhat would you like to do? ");
+        boolean cont = false;
+        int response = 0;
+        while (!cont) {
+            try {
+                response = Integer.parseInt(scanner.next());
+                if (response >= 1 && response <= 3) {
+                    cont = true;
+                } else {
+                    throw new NumberFormatException();
+                }
+            } catch (NumberFormatException e) {
+                System.out.print("Invalid Input: ");
+            } catch (NoSuchElementException e) {
+                response = 3;
+                cont = true;
+            }
+        }
+        if (response == 1) {
+            startGame();
+        } else if (response == 2) {
+            while (!settings()) { }
+        } else {
+            System.out.println("Goodbye!");
+            return false;
+        }
+        return true;
+    }
+
+    public boolean settings() {
+        System.out.print(String.format("\n- Custom Settings -\n" +
+                "\n1) Edit Row Count - %d" +
+                "\n2) Edit Column Count - %d" +
+                "\n3) Toggle Slideable Obstacle - %s" +
+                "\n4) Toggle Non-Slideable Obstacle - %s" +
+                "\n5) Return" +
+                "\n\nWhat would you like to edit? ",
+                rows, cols, slideableObstacle, nonSlideableObstacle));
+        int response = 0;
+        Scanner scanner = new Scanner(System.in);
+        boolean cont = false;
+        while (!cont) {
+            try {
+                response = Integer.parseInt(scanner.next());
+                if (response >= 1 && response <= 5) {
+                    cont = true;
+                } else {
+                    System.out.print("Invalid Input: ");
+                }
+            } catch (NumberFormatException e) {
+                System.out.print("Invalid Input: ");
+            } catch (NoSuchElementException e) {
+                response = 5;
+                cont = true;
+            }
+        }
+        if (response == 1) {
+            rows = acceptInput();
+        }
+        if (response == 2) {
+            cols = acceptInput();
+        }
+        if (response == 3) {
+            if (slideableObstacle.equals("Enabled")) {
+                slideableObstacle = "Disabled";
+            } else {
+                slideableObstacle = "Enabled";
+            }
+        }
+        if (response == 4) {
+            if (nonSlideableObstacle.equals("Enabled")) {
+                nonSlideableObstacle = "Disabled";
+            } else {
+                nonSlideableObstacle = "Enabled";
+            }
+        }
+        if (response == 5) {
+            System.out.println();
+            return true;
+        }
+        return false;
+    }
+
+    private int acceptInput() {
+        System.out.print("Set Quantity: ");
+        Scanner scanner = new Scanner(System.in);
+        boolean cont = false;
+        int response = 0;
+        while (!cont) {
+            try {
+                response = Integer.parseInt(scanner.next());
+                if (response > 0) {
+                    cont = true;
+                } else {
+                    System.out.print("Invalid Input: ");
+                }
+            } catch (NumberFormatException e) {
+                System.out.print("Invalid Input: ");
+            } catch (NoSuchElementException e) {
+                response = 4;
+            }
+        }
+        return response;
     }
 }
