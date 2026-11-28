@@ -5,22 +5,24 @@ import java.util.Scanner;
 public class Game2048 {
 
     private int[][] grid = null;
-    boolean[] combinedIndices;
+    private boolean[] combinedIndices;
     private int moves = 0;
-    int score;
-
-    int rows = 4;
-    int cols = 4;
-    String slideableObstacle = "Disabled";
-    String nonSlideableObstacle = "Disabled";
+    private int score;
+    private int rows = 4;
+    private int cols = 4;
+    private String slideableObstacle = "Disabled"; // Uses String instead of boolean to make things easier to display in the menu, I can just print the variable name
+    private String nonSlideableObstacle = "Disabled";
+    private int highScore = 0;
+    boolean victory;
 
     public static void main(String[] args) {
         System.out.println("Welcome to 2048!\n");
         Game2048 game = new Game2048();
-        while (game.menu()) { }
+        while (game.menu()) { } // game.menu() returns false when you quit
     }
 
     private void startGame() {
+        victory = false;
         score = 0;
         grid = new int[rows][cols];
         moves = 0;
@@ -36,11 +38,23 @@ public class Game2048 {
         System.out.println("Slide Tiles With WASD\nQuit: Q  Show Board: P");
         while (true) {
             moves++;
-            if (playerMove() == 0) {
+            if (playerMove() == 0) { // playerMove() returns 0 upon game over
                 return;
             }
             addTiles();
             showBoard();
+
+            if (!victory && isNormalGame()) {
+                for (int i = 0; i < rows; i++) {
+                    for (int j = 0; j < cols; j++) {
+                        if (grid[i][j] == 2048 && !victory) {
+                            victory = true;
+                            System.out.println("You reached 2048! Congratulations!");
+                        }
+                    }
+                }
+            }
+
         }
     }
 
@@ -55,7 +69,8 @@ public class Game2048 {
         ArrayList<Integer> openSpotIndices = new ArrayList<>();
 
         /*
-         * Iterate through the grid and add the indexes from 0-16
+         * Iterate through the grid and add every index of an open spot to an ArrayList,
+         * and use Math.random() with the list's size to pick a random empty spot.
          */
         for (int i = 0; i < grid.length; i++) {
             for (int j = 0; j < grid[0].length; j++) {
@@ -69,7 +84,9 @@ public class Game2048 {
             int randomIndex = (int) (Math.random() * openSpotIndices.size());
             int openIndex = openSpotIndices.get(randomIndex);
             int numberToAdd = 2;
-            if (Math.random() > 0.8) numberToAdd = 4; //The real 2048 has a 20% chance to add a 4 tile, and 80% to add a 2 tile
+            if (Math.random() > 0.8) {
+                numberToAdd = 4; // The real 2048 has a 20% chance to add a 4 tile, and 80% to add a 2 tile
+            }
             if (type != 0) {
                 numberToAdd = type;
             }
@@ -86,7 +103,7 @@ public class Game2048 {
     private void showBoard() {
         System.out.println();
         int[] highestLengthPerCol = new int[cols];
-        for (int i = 0; i < grid[0].length; i++) { // Record the largest character int per column to align the board better when printing
+        for (int i = 0; i < grid[0].length; i++) { // Record the largest digit int per column to align the board better when printing
             int currentMax = 1;
             for (int j = 0; j < grid.length; j++) {
                 if (intLength(grid[j][i]) > currentMax) {
@@ -97,6 +114,7 @@ public class Game2048 {
         }
         for (int i = 0; i < grid.length; i++) {
             for (int j = 0; j < grid[0].length; j++) {
+                // Replace 3 with X on printing
                 System.out.print(( (grid[i][j] == 3) ? "X" : grid[i][j]) + spaces(highestLengthPerCol[j] - intLength(grid[i][j])));
             }
             System.out.println();
@@ -119,6 +137,10 @@ public class Game2048 {
     private int playerMove() {
         if (gameOver()) {
             System.out.println(String.format("Game Over!\nMoves: %d\nScore: %d\n", moves, score));
+            if (isNormalGame() && score > highScore) {
+                highScore = score;
+                System.out.println("New High Score!");
+            }
             try {
                 Thread.sleep(2000);
             } catch (InterruptedException e) { }
@@ -396,5 +418,11 @@ public class Game2048 {
             }
         }
         return response;
+    }
+
+    private boolean isNormalGame() {
+        return (
+                rows == 4 && cols == 4 && slideableObstacle.equals("Disabled") && nonSlideableObstacle.equals("Disabled")
+                );
     }
 }
